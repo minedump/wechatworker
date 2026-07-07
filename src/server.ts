@@ -62,7 +62,14 @@ export function startServer(port: number) {
 
         const handle = getHandle(botName);
         if (!handle) return send(res, 404, { error: 'bot not running — POST /v1/accounts first' });
-        return send(res, 200, { bot_name: botName, status: handle.qrStatus, qr_url: handle.qrUrl, error: handle.error });
+        return send(res, 200, {
+          bot_name: botName,
+          status: handle.qrStatus,
+          qr_url: handle.qrUrl,
+          error: handle.error,
+          error_at: handle.errorAt,
+          last_message_at: handle.lastMessageAt,
+        });
       }
 
       // POST /v1/send { bot_name, user_id, content }

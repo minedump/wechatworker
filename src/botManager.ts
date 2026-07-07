@@ -10,6 +10,8 @@ interface BotHandle {
   qrStatus: QrStatus;
   qrUrl?: string;
   error?: string;
+  errorAt?: string;
+  lastMessageAt?: string;
 }
 
 const bots = new Map<string, BotHandle>();
@@ -35,11 +37,13 @@ export function getOrCreateBot(botName: string, client: GatewayClient): BotHandl
   bots.set(botName, handle);
 
   bot.onMessage(async (msg: IncomingMessage) => {
+    handle.lastMessageAt = new Date().toISOString();
     await forwardToWebhook(botName, client, msg);
   });
 
   bot.on('error', (err) => {
     handle.error = err instanceof Error ? err.message : String(err);
+    handle.errorAt = new Date().toISOString();
   });
 
   // NOTE: WeChatBotOptions.loginCallbacks (constructor option) is declared in
