@@ -1,8 +1,8 @@
--- Схема шлюза WeChat: несколько наших приложений авторизуются по API-ключу
+-- Схема шлюза WeChat: несколько приложений-клиентов авторизуются по API-ключу
 -- и владеют своим подмножеством WeChat-аккаунтов (bot_name). Отдельно от
--- wechat_bot_storage (см. supabase/migrations/20240707000002_wechat_channel.sql
--- в основном приложении) — та таблица хранит состояние самого SDK
--- (credentials/cursor/context_tokens), эта — кто и куда может обращаться.
+-- wechat_bot_storage (см. 0002_bot_storage.sql) — та таблица хранит состояние
+-- самого SDK (credentials/cursor/context_tokens), эта — кто и куда может
+-- обращаться.
 
 create table if not exists public.wechat_gateway_clients (
   id uuid primary key default gen_random_uuid(),

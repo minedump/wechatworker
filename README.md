@@ -7,7 +7,7 @@ Multiple apps can use this gateway concurrently via API keys; each owns a subset
 ## Requirements
 
 - Node.js >= 22 (required by `@wechatbot/wechatbot`; the Dockerfile pins `node:22-slim`)
-- A Supabase project with `migrations/0001_gateway_schema.sql` applied, plus `wechat_bot_storage` (see the main app's `supabase/migrations/20240707000002_wechat_channel.sql`)
+- A Supabase project with both `migrations/0001_gateway_schema.sql` and `migrations/0002_bot_storage.sql` applied. This gateway owns and manages that schema itself — no dependency on any consuming app's own migrations.
 
 ## Setup
 
@@ -22,17 +22,19 @@ npm run dev             # or: npm run build && npm start
 
 ## HTTP API
 
-All routes except `/health` require `Authorization: Bearer <api_key>`.
+Full reference, request/response schemas, error format, webhook signature verification and known gaps: **[API.md](API.md)**.
+
+Quick summary — all routes except `/health` require `Authorization: Bearer <api_key>`:
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | GET | `/health` | — | Unauthenticated liveness check |
-| POST | `/v1/accounts` | `{ bot_name }` | Registers (if new) and starts the bot; triggers QR login on first run |
+| POST | `/v1/accounts` | `{ bot_name }` | Registers (if new) and starts/resumes the bot; triggers QR login only if no session is stored yet |
 | GET | `/v1/accounts` | — | Lists this client's accounts + status |
-| GET | `/v1/accounts/:bot_name/qr` | — | Current QR url / login status |
-| POST | `/v1/send` | `{ bot_name, user_id, content }` | `content` matches the SDK's `SendContent` (string or `{text}`/`{image}`/`{video}`/`{file}`/`{url}`) |
+| GET | `/v1/accounts/:bot_name/qr` | — | Full status/diagnostics for one bot |
+| POST | `/v1/send` | `{ bot_name, user_id, content }` | `content`: string, or `{text}`/`{image}`/`{video}`/`{file}`/`{url}` — binary fields are base64 |
 
-Incoming messages are POSTed to the client's `webhook_url` as `{ bot_name, userId, text, type, timestamp }`, signed with `X-Wechat-Gateway-Signature` (HMAC-SHA256 over the raw body, using the client's `webhook_secret` from `create-client`/`wechat_gateway_clients`).
+Incoming messages are pushed to the client's `webhook_url`, signed with `X-Wechat-Gateway-Signature`.
 
 ## Known SDK gotcha
 

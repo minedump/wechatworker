@@ -6,7 +6,7 @@ import { generateApiKey, hashApiKey } from './apiKey.js';
  * Provisions a new gateway client (one of "our apps"). Prints the plaintext
  * API key ONCE — only its hash is stored, so save it now.
  *
- * Usage: npm run create-client -- --name "zapchasti-app" --webhook-url "https://example.com/api/wechat"
+ * Usage: npm run create-client -- --name "my-app" --webhook-url "https://my-app.example.com/api/wechat"
  */
 async function main() {
   const args = process.argv.slice(2);

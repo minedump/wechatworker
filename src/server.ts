@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from 'node:http';
 import { authenticate, ownsAccount, registerAccount, listAccountsForClient } from './gatewayAuth.js';
 import { getOrCreateBot, getHandle, sendMessage } from './botManager.js';
+import { toSendContent } from './sendContent.js';
 
 function readBody(req: HttpRequest): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -49,7 +50,16 @@ export function startServer(port: number) {
         const botNames = await listAccountsForClient(client.id);
         const accounts = botNames.map((name) => {
           const handle = getHandle(name);
-          return { bot_name: name, status: handle?.qrStatus ?? 'not_started', error: handle?.error };
+          return {
+            bot_name: name,
+            status: handle?.qrStatus ?? 'not_started',
+            qr_url: handle?.qrUrl,
+            error: handle?.error,
+            error_at: handle?.errorAt,
+            fatal_error: handle?.fatalError,
+            fatal_error_at: handle?.fatalErrorAt,
+            last_message_at: handle?.lastMessageAt,
+          };
         });
         return send(res, 200, { accounts });
       }
@@ -82,7 +92,7 @@ export function startServer(port: number) {
         }
         if (!(await ownsAccount(client.id, bot_name))) return send(res, 404, { error: 'unknown bot_name' });
 
-        await sendMessage(bot_name, user_id, content);
+        await sendMessage(bot_name, user_id, toSendContent(content));
         return send(res, 200, { ok: true });
       }
 
