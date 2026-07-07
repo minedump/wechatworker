@@ -9,9 +9,31 @@ interface BotHandle {
   bot: WeChatBot;
   qrStatus: QrStatus;
   qrUrl?: string;
+  /** Last error seen — may be a transient poll error even while qrStatus stays 'logged_in'. */
   error?: string;
   errorAt?: string;
+  /** Set only when the whole login()+start() chain rejects (fatal, not auto-retried). */
+  fatalError?: string;
+  fatalErrorAt?: string;
   lastMessageAt?: string;
+}
+
+/** Extracts name/message/extra fields from any thrown value — avoids "[object Object]" for non-Error rejections. */
+function describeError(err: unknown): string {
+  if (err instanceof Error) {
+    const extra: Record<string, unknown> = {};
+    for (const key of ['code', 'httpStatus', 'errcode'] as const) {
+      const value = (err as unknown as Record<string, unknown>)[key];
+      if (value !== undefined) extra[key] = value;
+    }
+    const extraStr = Object.keys(extra).length ? ` ${JSON.stringify(extra)}` : '';
+    return `${err.name}: ${err.message}${extraStr}`;
+  }
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return String(err);
+  }
 }
 
 const bots = new Map<string, BotHandle>();
@@ -42,7 +64,7 @@ export function getOrCreateBot(botName: string, client: GatewayClient): BotHandl
   });
 
   bot.on('error', (err) => {
-    handle.error = err instanceof Error ? err.message : String(err);
+    handle.error = describeError(err);
     handle.errorAt = new Date().toISOString();
   });
 
@@ -75,7 +97,9 @@ export function getOrCreateBot(botName: string, client: GatewayClient): BotHandl
     })
     .catch((err) => {
       handle.qrStatus = 'error';
-      handle.error = err instanceof Error ? err.message : String(err);
+      handle.fatalError = describeError(err);
+      handle.fatalErrorAt = new Date().toISOString();
+      console.error(`[${botName}] login()/start() chain rejected:`, err);
     });
 
   return handle;

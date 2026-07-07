@@ -68,6 +68,8 @@ export function startServer(port: number) {
           qr_url: handle.qrUrl,
           error: handle.error,
           error_at: handle.errorAt,
+          fatal_error: handle.fatalError,
+          fatal_error_at: handle.fatalErrorAt,
           last_message_at: handle.lastMessageAt,
         });
       }
