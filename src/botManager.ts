@@ -45,7 +45,9 @@ const bots = new Map<string, BotHandle>();
  */
 export function getOrCreateBot(botName: string, client: GatewayClient): BotHandle {
   const existing = bots.get(botName);
-  if (existing) return existing;
+  // A handle whose login()/start() chain already rejected is dead — retrying
+  // POST /v1/accounts should start a fresh attempt, not return the same husk.
+  if (existing && existing.qrStatus !== 'error') return existing;
 
   const handle = {} as BotHandle;
   handle.qrStatus = 'pending_qr';
